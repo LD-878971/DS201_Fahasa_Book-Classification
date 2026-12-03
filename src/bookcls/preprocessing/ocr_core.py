@@ -262,7 +262,10 @@ def extract_cover_text(image_path, reader, vietocr, params=None):
     params = params or EASY_OCR_PARAMS
     empty = {"text": "", "boxes": [], "n_detected": 0, "n_dropped": 0, "status": ""}
 
-    img = cv2.imread(image_path)
+    try:    # cv2.imread cannot open non-ASCII paths on Windows
+        img = cv2.imdecode(np.fromfile(image_path, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except (OSError, cv2.error):
+        img = None
     if img is None:
         return {**empty, "status": "no_image"}
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
