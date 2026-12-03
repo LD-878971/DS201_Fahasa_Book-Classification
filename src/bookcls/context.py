@@ -1,4 +1,5 @@
 """Configuration loading and artifact discovery. No other module knows about environments."""
+import hashlib
 import os
 from pathlib import Path
 
@@ -29,6 +30,7 @@ class Context:
         resolve = lambda p: Path(p) if Path(p).is_absolute() else REPO / p
         self.work_dir = resolve(work_dir or spec["work_dir"])
         self.input_roots = [resolve(p) for p in (input_roots or spec["input_roots"])]
+        self.splits_dir = Path(splits_dir) if splits_dir else None
         if splits_dir:      # the train/val/test split versioned with the code
             self.input_roots.append(Path(splits_dir))
         self.artifacts = paths["artifacts"]
@@ -83,6 +85,11 @@ class Context:
         return max(hits, key=lambda p: (p.stat().st_size, p.stat().st_mtime)) if hits else None
 
     def artifact(self, key, required=True):
+        # the split versioned with the code beats any manifest.csv found in the inputs
+        if key == "manifest" and self.splits_dir and not (self.work_dir / "manifest.csv").is_file():
+            pinned = self.splits_dir / "manifest.csv"
+            if pinned.is_file():
+                return pinned
         for name in self.artifacts[key]:
             p = self.find(name)
             if p:
@@ -91,6 +98,16 @@ class Context:
             roots = ", ".join(map(str, [self.work_dir, *self.input_roots]))
             raise FileNotFoundError(f"Artifact '{key}' {self.artifacts[key]} not found in: {roots}")
         return None
+
+    def split_digest(self):
+        """Fingerprint of who is in train/val/test; results from another split must not be reused."""
+        path = self.artifact("manifest", required=False)
+        if not path:
+            return None
+        import pandas as pd
+        m = pd.read_csv(path, dtype=str, usecols=["sku", "label", "split"]).sort_values("sku")
+        text = m[["sku", "label", "split"]].to_csv(index=False, lineterminator=chr(10))
+        return hashlib.sha256(text.encode()).hexdigest()[:12]
 
     def artifact_out(self, key):
         return self.out(self.artifacts[key][0])

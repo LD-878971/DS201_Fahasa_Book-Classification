@@ -2,6 +2,8 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+from .grouping import assign_split, cover_hashes, group_books
+
 
 def label_from_ddc(ddc, taxonomy):
     entry = taxonomy["classes"].get(str(ddc).strip()[:1])
@@ -20,15 +22,36 @@ def clean_books(df, taxonomy):
     return df.sort_values("sku").reset_index(drop=True)
 
 
-def make_manifest(df, cfg):
+def random_split(df, cfg):
+    """Book-by-book stratified split. Related books can land in different splits."""
     seed, ratio = cfg["seed"], cfg["split"]
     train, rest = train_test_split(df, train_size=ratio["train"], stratify=df["label"], random_state=seed)
     val, test = train_test_split(rest, train_size=ratio["val"] / (ratio["val"] + ratio["test"]),
                                  stratify=rest["label"], random_state=seed)
-    out = pd.concat([train.assign(split="train"), val.assign(split="val"), test.assign(split="test")])
-    out = out.sample(frac=1, random_state=seed).reset_index(drop=True)
-    out["shard"] = out.index % cfg["num_ocr_shards"]
-    return out[["sku", "label", "split", "shard"]]
+    return pd.concat([train.assign(split="train"), val.assign(split="val"), test.assign(split="test")])
+
+
+def grouped_split(df, cfg, hashes):
+    """Stratified split that never separates a group (series, 13-digit code, cover file)."""
+    df = df.copy()
+    df["group"] = group_books(df, hashes, cfg["prefix_min_words"], cfg["prefix_min_books"],
+                              cfg["similar_title"], cfg["similar_title_min_words"])
+    df["split"] = assign_split(df["label"], df["group"], cfg["split"], cfg["seed"], cfg["max_eval_group"])
+    return df
+
+
+def make_manifest(df, cfg, hashes=None, previous=None):
+    if cfg["split_strategy"] == "group":
+        out = grouped_split(df, cfg, hashes)
+    else:
+        out = random_split(df, cfg)
+    out = out.sort_values("sku").reset_index(drop=True)
+    # books already OCR'd keep their shard, so old OCR outputs stay valid
+    known = {} if previous is None else dict(zip(previous["sku"], previous["shard"]))
+    spread = pd.Series(out.index % cfg["num_ocr_shards"], index=out.index)
+    out["shard"] = out["sku"].map(known).fillna(spread).astype(int)
+    columns = ["sku", "label", "split", "shard"]
+    return out[columns + (["group"] if "group" in out else [])]
 
 
 def run(ctx):
@@ -48,9 +71,20 @@ def run(ctx):
             raise ValueError(f"{len(unknown)} SKUs of {pinned} are missing from {source}")
         df = df[df["sku"].isin(set(manifest["sku"]))]
         print(f"reusing split from {pinned}")
-    print(f"source={source} rows={len(df)}")
     if not pinned:
-        manifest = make_manifest(df, cfg)
+        hashes = None
+        if cfg["split_strategy"] == "group":
+            images = ctx.image_index()
+            has_image = df["sku"].str.upper().isin(images)
+            if not has_image.any():
+                raise FileNotFoundError("Grouping by cover needs the images: attach the image dataset.")
+            print(f"dropping {(~has_image).sum()} books without a cover image")
+            df = df[has_image]
+            hashes = cover_hashes(df["sku"].tolist(), images)
+        old = ctx.artifact("manifest", required=False)
+        previous = pd.read_csv(old, dtype={"sku": str}) if old else None
+        manifest = make_manifest(df, cfg, hashes, previous)
+    print(f"source={source} rows={len(df)}")
     print(manifest.groupby(["split", "label"]).size().unstack(fill_value=0))
     if not pinned:
         manifest.to_csv(ctx.artifact_out("manifest"), index=False, encoding="utf-8")

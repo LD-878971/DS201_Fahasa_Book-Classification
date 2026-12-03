@@ -75,6 +75,9 @@ def run(ctx):
     best = ctx.find(f"{run_dir}/best.pt")
     if not best:
         raise FileNotFoundError(f"{run_dir}/best.pt not found: run the train stage first.")
+    trained_on = ctx.find(f"{run_dir}/split.txt")
+    if not trained_on or trained_on.read_text(encoding="utf-8").strip() != ctx.split_digest():
+        raise ValueError(f"{best} was not trained on the current split: its test scores would be wrong.")
     _, val_df, test_df, n_classes = load_frames(ctx)
     tokenizer = T5Tokenizer.from_pretrained(cfg["text_model"])
     model = build_model(cfg, n_classes).to("cuda")

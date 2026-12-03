@@ -8,7 +8,7 @@ Code lives on GitHub; Kaggle (or Colab, or a local machine) only runs it.
 ```
 configs/        all parameters; paths.yaml is the only environment-specific file
 taxonomy/       DDC digit -> label id (versioned)
-splits/         the fixed train/val/test split and OCR shards (versioned)
+splits/         train/val/test split and OCR shards (versioned)
 src/bookcls/
   collection/      stage 1: listing, details, images
   preprocessing/   stage 2: DDC labels, manifest/split, OCR, text normalisation
@@ -55,6 +55,30 @@ tests/
 4. Training: in `03_training`, Add Input -> the data datasets and the two OCR notebook outputs.
 5. If training stops at the time limit, add that notebook's own previous output as input and run again.
 
+## Splits
+
+| File | Description |
+|---|---|
+| `splits/manifest.csv` | **In use.** Grouped split: related books are never separated. |
+| `splits/manifest_random_v1.csv` | The original book-by-book split (used by commit `54282d9`, run `baseline`). |
+
+Books are in the same group when they share any of: series name (title without volume, edition and
+gift notes), a series prefix such as "Name - Story" used by at least 5 books, an almost identical
+series name, the leading 13-digit code of the SKU, or a byte-identical cover file. Groups larger than
+50 books always go to train. Rules and thresholds are in `configs/preprocessing.yaml`
+(`manifest:`), code in `preprocessing/grouping.py`. Series are inferred from titles, so related books
+with clearly different titles can still be separated.
+
+Rebuild it (needs the cover images; OCR shard numbers are kept):
+
+```bash
+python run_pipeline.py build_manifest --force     # writes <work_dir>/manifest.csv
+```
+
+Changing the split keeps OCR results valid, but `normalize` (its dictionary is built from train),
+`train`, `evaluate` and `gate` must run again. Markers and checkpoints record the split, and results
+from another split are refused. Do not attach outputs of earlier training notebooks.
+
 Attaching inputs is still a manual step in the Kaggle UI. To automate it, list upstream notebooks
 under `kernel_sources` in a `kernel-metadata.json` and use `kaggle kernels push`.
 
@@ -69,11 +93,11 @@ python run_pipeline.py build_manifest normalize      # data/ is searched, output
 
 ## Reusing results from the old notebooks
 
-- `splits/manifest.csv` is your original split (24,768 books, 80/10/10; OCR shards merged from 4 into 2) and is used
-  automatically. `build_manifest --force` creates a new split instead.
+- `splits/manifest.csv` covers the same 24,768 books, labels and OCR shards as the original manifest;
+  only the train/val/test assignment differs.
 - `fahasa_sample_25k.csv` is accepted as it is.
 - Old `ocr_shard*.csv` files are picked up by `normalize` directly.
-- An old training checkpoint is resumed if placed at `runs/<run_name>/last.pt` (with `best.pt`).
+- Training checkpoints are resumed only if they were made on the current split.
 
 ## Reproducibility checklist
 
@@ -89,5 +113,4 @@ python run_pipeline.py build_manifest normalize      # data/ is searched, output
 
 - Exploratory cells (detection-count comparison, tokenizer diagnostics, sample printing) are not ported.
 - DDC lookup now writes `sku`/`product_id` with each result, so no separate join is needed.
-- Code that creates a NEW manifest is new (stratified 80/10/10, 2 OCR shards); it does not
-  reproduce the original row assignment.
+- Code that creates the manifest is new (grouped, stratified 80/10/10, 2 OCR shards).

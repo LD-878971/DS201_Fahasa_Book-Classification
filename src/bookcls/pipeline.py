@@ -20,6 +20,7 @@ class Stage:
     outputs: tuple         # templates, formatted with the config section
     resumable: bool = False
     unless: tuple = ()      # artifacts that make this stage unnecessary when already available
+    uses_split: bool = False  # results are invalid under another train/val/test split
 
 
 STAGES = [
@@ -40,11 +41,13 @@ STAGES = [
     Stage("ocr", "preprocessing", "preprocessing.ocr:run", "preprocessing.ocr",
           ("ocr_shard{shard_id}.csv", "ocr_shard{shard_id}_boxes.csv"), True),
     Stage("normalize", "preprocessing", "preprocessing.normalize:run", "preprocessing.normalize",
-          ("ocr_text_norm.csv",)),
-    Stage("train", "training", "training.train:run", "training", ("runs/{run_name}/best.pt",), True),
+          ("ocr_text_norm.csv",), uses_split=True),
+    Stage("train", "training", "training.train:run", "training", ("runs/{run_name}/best.pt",), True,
+          uses_split=True),
     Stage("evaluate", "training", "training.evaluate:run", "training",
-          ("runs/{run_name}/logits_val.npz", "runs/{run_name}/logits_test.npz")),
-    Stage("gate", "training", "training.gate:run", "training", ("runs/{run_name}/gate_results.csv",)),
+          ("runs/{run_name}/logits_val.npz", "runs/{run_name}/logits_test.npz"), uses_split=True),
+    Stage("gate", "training", "training.gate:run", "training", ("runs/{run_name}/gate_results.csv",),
+          uses_split=True),
 ]
 GROUPS = ("collection", "preprocessing", "training")
 
@@ -81,8 +84,10 @@ _RUNTIME_KEYS = {"limit", "debug_n", "workers", "max_hours", "flush_every", "gpu
                  "delay", "delay_min", "delay_max", "timeout", "request_delay"}
 
 
-def fingerprint(cfg):
+def fingerprint(cfg, split=None):
     stable = {k: v for k, v in cfg.items() if k not in _RUNTIME_KEYS}
+    if split:
+        stable["__split__"] = split
     return hashlib.sha256(json.dumps(stable, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
 
@@ -94,12 +99,16 @@ def git_commit():
         return None
 
 
+def stage_fingerprint(ctx, stage, cfg):
+    return fingerprint(cfg, ctx.split_digest() if stage.uses_split else None)
+
+
 def is_done(ctx, stage, cfg, outputs):
     marker = ctx.find(marker_name(stage, cfg))
     if marker:
         old = json.loads(marker.read_text(encoding="utf-8"))["fingerprint"]
-        if old != fingerprint(cfg):
-            raise SystemExit(f"[{stage.name}] config changed since the stored result ({marker}). "
+        if old != stage_fingerprint(ctx, stage, cfg):
+            raise SystemExit(f"[{stage.name}] config or split changed since the stored result ({marker}). "
                              "Re-run with --force, or detach the old input / use a new run_name.")
         missing = [o for o in outputs if not ctx.find(o)]
         if not missing:
@@ -151,7 +160,8 @@ def run(ctx, names, force=False):
             return False
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.write_text(json.dumps({
-            "stage": stage.name, "fingerprint": fingerprint(cfg), "config": cfg, "outputs": outputs,
+            "stage": stage.name, "fingerprint": stage_fingerprint(ctx, stage, cfg), "config": cfg,
+            "outputs": outputs, "split": ctx.split_digest(),
             "git_commit": git_commit(), "python": platform.python_version(),
             "packages": _freeze(), "seconds": round(time.time() - started, 1),
         }, indent=2, ensure_ascii=False), encoding="utf-8")

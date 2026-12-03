@@ -39,6 +39,7 @@ def run(ctx):
         last = ctx.restore(f"{run_dir}/last.pt")
         best_path = ctx.restore(f"{run_dir}/best.pt")
     history = ctx.out(f"{run_dir}/history.csv")
+    split_file = ctx.out(f"{run_dir}/split.txt")
     set_seed(cfg["seed"])
     device = "cuda"
     train_df, val_df, _, n_classes = load_frames(ctx)
@@ -68,8 +69,12 @@ def run(ctx):
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda)
     scaler = torch.cuda.amp.GradScaler()
     start, best, bad, hist = 0, -1.0, 0, []
+    split = ctx.split_digest()
     if last.exists():
         ck = torch.load(last, map_location=device, weights_only=False)
+        if ck.get("split") != split:   # resuming across splits would leak test books into training
+            raise ValueError("The checkpoint was trained on another train/val/test split. "
+                             "Detach that output or set a new training.run_name.")
         model.load_state_dict(ck["model"])
         opt.load_state_dict(ck["opt"])
         sched.load_state_dict(ck["sched"])
@@ -77,6 +82,7 @@ def run(ctx):
         start, best, bad, hist = ck["ep"] + 1, ck["best"], ck["bad"], ck["hist"]
         print(f"resume from epoch {start}, best={best:.4f}")
 
+    split_file.write_text(split, encoding="utf-8")
     began = time.time()
     for epoch in range(start, cfg["epochs"]):
         if bad >= cfg["patience"]:
@@ -120,7 +126,7 @@ def run(ctx):
             bad += 1
         torch.save({"ep": epoch, "model": model.state_dict(), "opt": opt.state_dict(),
                     "sched": sched.state_dict(), "scaler": scaler.state_dict(),
-                    "best": best, "bad": bad, "hist": hist}, f"{last}.tmp")
+                    "best": best, "bad": bad, "hist": hist, "split": split}, f"{last}.tmp")
         os.replace(f"{last}.tmp", last)
         elapsed = time.time() - began + 1.1 * (time.time() - epoch_start)
         if bad < cfg["patience"] and elapsed / 3600 > cfg["max_hours"]:
