@@ -1,0 +1,25 @@
+run_name: baseline
+seed: 42
+text_column: text_t2     # text_t1 | text_t2
+image_model: swin_base_patch4_window7_224
+text_model: VietAI/vit5-base
+max_length: 128
+image_size: 224
+min_alnum_has_text: 3
+hidden: 512
+dropout: 0.2
+modality_dropout: 0.1
+grad_checkpointing: true
+mask_text_loss: true
+epochs: 12
+patience: 3
+batch_size: 16
+eval_batch_size: 32
+accumulation: 2
+lr_backbone: 2.0e-5
+lr_head: 1.0e-3
+weight_decay: 0.01
+warmup: 0.06
+workers: 2
+max_hours: 11.0
+debug_n: null            # e.g. 800 for a smoke run (stage stays incomplete)

@@ -1,0 +1,12 @@
+# torch / torchvision: preinstalled on Kaggle and Colab; install separately elsewhere.
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+pyyaml
+tqdm
+requests
+beautifulsoup4
+lxml
+Pillow

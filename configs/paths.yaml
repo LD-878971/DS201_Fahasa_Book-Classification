@@ -1,0 +1,23 @@
+# The ONLY place that knows environment-specific locations.
+# work_dir   : where this run writes artifacts
+# input_roots: read-only places searched for artifacts made by earlier runs
+environments:
+  kaggle:
+    work_dir: /kaggle/working/artifacts
+    input_roots: [/kaggle/input]
+  colab:
+    work_dir: /content/drive/MyDrive/fahasa/artifacts
+    input_roots: [/content/drive/MyDrive/fahasa/inputs]
+  local:
+    work_dir: outputs
+    input_roots: [data]
+
+# Accepted file names per artifact. The first name is the one written by the pipeline;
+# the others let files from your earlier manual runs be picked up unchanged.
+artifacts:
+  urls: [urls.csv]
+  full_data: [fahasa_full_data.csv]
+  matched_ddc: [fahasa_matched_ddc.csv]
+  sample: [fahasa_sample.csv, fahasa_sample_25k.csv]
+  manifest: [manifest.csv, "manifest (1).csv"]
+  text_norm: [ocr_text_norm.csv]

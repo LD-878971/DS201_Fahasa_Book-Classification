@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+data/
+outputs/
+*.csv
+*.zip
+*.pt
+*.pt.tmp
+*.npz
+!splits/*.csv

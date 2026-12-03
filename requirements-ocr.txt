@@ -1,0 +1,4 @@
+-r requirements.txt
+easyocr
+vietocr @ git+https://github.com/pbcquoc/vietocr.git
+opencv-python-headless

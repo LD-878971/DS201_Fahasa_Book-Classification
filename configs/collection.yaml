@@ -1,0 +1,21 @@
+listing:
+  url: https://www.fahasa.com/sach-trong-nuoc.html
+  page_size: 24
+  order: created_at
+  delay: 1.0
+  timeout: 35
+  start_page: 1
+  max_pages: 0          # 0 = no limit
+details:
+  num_shards: 1
+  shard_id: 0
+  delay: 0.9
+  timeout: 30
+  max_errors: 8
+images:
+  num_shards: 1
+  shard_id: 0
+  delay_min: 0.4
+  delay_max: 0.9
+  timeout: 30
+  max_consecutive_errors: 15

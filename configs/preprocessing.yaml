@@ -1,0 +1,34 @@
+ddc:
+  num_shards: 10
+  shard_id: 0
+  request_delay: 3
+  max_retries: 3
+  limit: null
+manifest:
+  seed: 42
+  sample_size: 25000    # used only when no sample file exists
+  split: {train: 0.8, val: 0.1, test: 0.1}   # used only for a NEW split
+  num_ocr_shards: 4
+ocr:
+  shard_id: 0           # 0 .. manifest.num_ocr_shards-1
+  gpu: true
+  canvas_size: 3200
+  mag_ratio: 1.5
+  min_size: 10
+  pad: 5
+  min_box_height: 12
+  tie_ratio: 0.10
+  near_k: 1.0
+  min_anchor_alpha: 3
+  separator: " | "
+  use_batch: false
+  flush_every: 200
+  limit: null           # e.g. 50 for a timing test (stage stays incomplete)
+normalize:
+  case_mode: caps_to_lower   # keep | lower | caps_to_lower
+  separator: " / "
+  min_alnum_ratio: 0.5
+  min_freq: 3
+  dominance: 3.0
+  min_len: 3
+  min_coverage: 0.99    # stop if fewer manifest rows than this have OCR (missing shard)
