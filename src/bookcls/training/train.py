@@ -22,16 +22,26 @@ def set_seed(seed):
     torch.cuda.manual_seed_all(seed)
 
 
+def run_directory(cfg):
+    """Debug runs get their own folder so a real run never resumes from their checkpoints."""
+    suffix = "_debug" if cfg["debug_n"] else ""
+    return f"runs/{cfg['run_name']}{suffix}"
+
+
 def run(ctx):
     cfg = ctx.config["training"]
-    run_dir = f"runs/{cfg['run_name']}"
-    last = ctx.restore(f"{run_dir}/last.pt")
-    best_path = ctx.restore(f"{run_dir}/best.pt")
+    debug = cfg["debug_n"]
+    run_dir = run_directory(cfg)
+    if debug:   # a smoke run always starts fresh
+        last, best_path = ctx.out(f"{run_dir}/last.pt"), ctx.out(f"{run_dir}/best.pt")
+        last.unlink(missing_ok=True)
+    else:
+        last = ctx.restore(f"{run_dir}/last.pt")
+        best_path = ctx.restore(f"{run_dir}/best.pt")
     history = ctx.out(f"{run_dir}/history.csv")
     set_seed(cfg["seed"])
     device = "cuda"
     train_df, val_df, _, n_classes = load_frames(ctx)
-    debug = cfg["debug_n"]
     if debug:
         train_df = train_df.sample(min(debug, len(train_df)), random_state=0)
         val_df = val_df.sample(min(debug, len(val_df)), random_state=0)

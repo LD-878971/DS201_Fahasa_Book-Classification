@@ -122,5 +122,6 @@ class SyllableFixer:
 def build_freq(texts):
     c = collections.Counter()
     for t in texts:
-        c.update(_LETTERS.findall(unicodedata.normalize("NFC", t).lower()))
+        t = _WORD.sub(_fix_word, unicodedata.normalize("NFC", t).lower())   # same tone placement as clean_box
+        c.update(_LETTERS.findall(t))
     return c
