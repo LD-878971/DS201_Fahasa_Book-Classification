@@ -8,7 +8,7 @@ manifest:
   seed: 42
   sample_size: 25000    # used only when no sample file exists
   split: {train: 0.8, val: 0.1, test: 0.1}   # used only for a NEW split
-  num_ocr_shards: 4
+  num_ocr_shards: 2
 ocr:
   shard_id: 0           # 0 .. manifest.num_ocr_shards-1
   gpu: true

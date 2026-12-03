@@ -26,11 +26,11 @@ def test_outputs_flow_between_sessions(tmp_path):
     make_inputs(tmp_path / "in")
     first = Context("local", work_dir=tmp_path / "s1", input_roots=[tmp_path / "in"], splits_dir=None)
     assert pipeline.run(first, ["build_manifest"])
-    make_ocr(first, [0, 1, 2])
+    make_ocr(first, [0])
     # next session: the previous work dir is just another input
     second = Context("local", work_dir=tmp_path / "s2", input_roots=[tmp_path / "in", tmp_path / "s1"], splits_dir=None)
-    assert not pipeline.run(second, ["build_manifest", "normalize"])   # shard 3 missing
-    make_ocr(second, [3])
+    assert not pipeline.run(second, ["build_manifest", "normalize"])   # shard 1 missing
+    make_ocr(second, [1])
     assert pipeline.run(second, ["build_manifest", "normalize"])
     assert not (tmp_path / "s2" / "manifest.csv").exists()             # reused, not rebuilt
     assert len(pd.read_csv(tmp_path / "s2" / "ocr_text_norm.csv")) == 80

@@ -51,8 +51,8 @@ tests/
 1. Push this folder to GitHub; set `REPO_URL` in the notebooks. Turn Internet on.
    For a private repository, use a token stored in Kaggle Secrets.
 2. Upload raw data and images as Kaggle Datasets.
-3. OCR: run `02_preprocessing_ocr` once per shard (SHARD = 0..3) with "Save & Run All".
-4. Training: in `03_training`, Add Input -> the data datasets and the four OCR notebook outputs.
+3. OCR: run `02_preprocessing_ocr` once per shard (SHARD = 0..1) with "Save & Run All".
+4. Training: in `03_training`, Add Input -> the data datasets and the two OCR notebook outputs.
 5. If training stops at the time limit, add that notebook's own previous output as input and run again.
 
 Attaching inputs is still a manual step in the Kaggle UI. To automate it, list upstream notebooks
@@ -69,7 +69,7 @@ python run_pipeline.py build_manifest normalize      # data/ is searched, output
 
 ## Reusing results from the old notebooks
 
-- `splits/manifest.csv` is your original split (24,768 books, 80/10/10, 4 OCR shards) and is used
+- `splits/manifest.csv` is your original split (24,768 books, 80/10/10; OCR shards merged from 4 into 2) and is used
   automatically. `build_manifest --force` creates a new split instead.
 - `fahasa_sample_25k.csv` is accepted as it is.
 - Old `ocr_shard*.csv` files are picked up by `normalize` directly.
@@ -89,5 +89,5 @@ python run_pipeline.py build_manifest normalize      # data/ is searched, output
 
 - Exploratory cells (detection-count comparison, tokenizer diagnostics, sample printing) are not ported.
 - DDC lookup now writes `sku`/`product_id` with each result, so no separate join is needed.
-- Code that creates a NEW manifest is new (stratified 80/10/10, 4 OCR shards); it does not
+- Code that creates a NEW manifest is new (stratified 80/10/10, 2 OCR shards); it does not
   reproduce the original row assignment.
