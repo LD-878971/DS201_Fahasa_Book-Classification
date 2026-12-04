@@ -15,6 +15,11 @@ manifest:
   similar_title: 0.9      # character n-gram cosine above which two series names are merged
   similar_title_min_words: 4
   max_eval_group: 50      # larger groups always go to train
+crop:                   # white margins around the cover (boxes only, images stay untouched)
+  white_threshold: 245  # a pixel is background when all three channels are at least this bright
+  min_fraction: 0.002   # a row/column belongs to the cover if a larger share of it is not background
+  min_side: 0.2         # keep the whole image if the cover found is narrower or lower than this share
+  workers: 8
 ocr:
   shard_id: 0           # 0 .. manifest.num_ocr_shards-1
   gpu: true

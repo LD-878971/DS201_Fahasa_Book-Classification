@@ -20,4 +20,5 @@ artifacts:
   matched_ddc: [fahasa_matched_ddc.csv]
   sample: [fahasa_sample.csv, fahasa_sample_25k.csv]
   manifest: [manifest.csv, "manifest (1).csv"]
+  image_boxes: [image_boxes.csv]
   text_norm: [ocr_text_norm.csv]

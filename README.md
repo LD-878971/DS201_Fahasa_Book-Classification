@@ -31,9 +31,10 @@ tests/
 | preprocessing | match_ddc | fahasa_full_data.csv | ddc_shard{i}.csv |
 | preprocessing | merge_ddc | all DDC shards | fahasa_matched_ddc.csv |
 | preprocessing | build_manifest | sample or matched_ddc | manifest.csv, fahasa_sample.csv |
+| preprocessing | crop | manifest, images | image_boxes.csv |
 | preprocessing | ocr | manifest, images | ocr_shard{i}.csv, ocr_shard{i}_boxes.csv |
 | preprocessing | normalize | manifest, sample, all OCR shards | ocr_text_norm.csv |
-| training | train | manifest, text, images | runs/{name}/best.pt, last.pt |
+| training | train | manifest, text, images, image_boxes.csv | runs/{name}/best.pt, last.pt |
 | training | evaluate | best.pt | logits, test tables, confusion matrix |
 | training | gate | logits | gate_results.csv |
 
@@ -54,6 +55,19 @@ tests/
 3. OCR: run `02_preprocessing_ocr` once per shard (SHARD = 0..1) with "Save & Run All".
 4. Training: in `03_training`, Add Input -> the data datasets and the two OCR notebook outputs.
 5. If training stops at the time limit, add that notebook's own previous output as input and run again.
+
+## White margins
+
+Most covers are square pictures with the book in the middle and white bands left and right. The
+`crop` stage records where the cover actually is (`image_boxes.csv`); training and evaluation cut to
+that box and stretch the result to a square. Images on disk are not modified and OCR is not affected.
+Only outer margins are removed, but on a white cover the cut can reach the first printed element.
+
+Training without cropping, for comparison:
+
+```bash
+python run_pipeline.py normalize train evaluate gate --set training.crop_borders=false --set training.run_name=grouped
+```
 
 ## Splits
 
@@ -88,7 +102,7 @@ under `kernel_sources` in a `kernel-metadata.json` and use `kaggle kernels push`
 pip install -r requirements-dev.txt
 python -m pytest -q
 python run_pipeline.py --list
-python run_pipeline.py build_manifest normalize      # data/ is searched, outputs/ is written
+python run_pipeline.py build_manifest crop normalize # data/ is searched, outputs/ is written
 ```
 
 ## Reusing results from the old notebooks

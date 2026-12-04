@@ -1,9 +1,12 @@
 import pandas as pd
+from PIL import Image
 
+from bookcls import pipeline
 from bookcls.context import Context
 from bookcls.preprocessing import ddc_matching as dm
 from bookcls.preprocessing import manifest as mf
 from bookcls.preprocessing import text_cleaning as tc
+from bookcls.preprocessing.crop import content_box
 from bookcls.preprocessing.grouping import group_books
 
 
@@ -61,3 +64,24 @@ def test_grouped_split_never_separates_a_group(tmp_path):
     assert out.set_index("sku").shard["S000"] == 1
     assert out.equals(mf.make_manifest(books, cfg, {}, previous))
 
+
+
+def test_white_margins_are_cut_but_inner_white_stays():
+    image = Image.new("RGB", (100, 100), "white")
+    image.paste((200, 30, 30), (20, 5, 80, 95))
+    image.paste((255, 255, 255), (40, 40, 60, 60))      # white area inside the cover
+    assert content_box(image) == (20, 5, 80, 95)
+    assert content_box(Image.new("RGB", (60, 40), "white")) == (0, 0, 60, 40)      # blank: kept whole
+
+
+def test_crop_stage_writes_one_box_per_cover(tmp_path):
+    (tmp_path / "in").mkdir()
+    image = Image.new("RGB", (100, 100), "white")
+    image.paste((0, 0, 0), (25, 0, 75, 100))
+    image.save(tmp_path / "in" / "A1.png")
+    pd.DataFrame({"sku": ["A1"], "label": [0], "split": ["train"], "shard": [0]}
+                 ).to_csv(tmp_path / "in" / "manifest.csv", index=False)
+    ctx = Context("local", work_dir=tmp_path / "w", input_roots=[tmp_path / "in"], splits_dir=None)
+    assert pipeline.run(ctx, ["crop"])
+    boxes = pd.read_csv(tmp_path / "w" / "image_boxes.csv")
+    assert boxes.values.tolist() == [["A1", 100, 100, 25, 0, 75, 100]]

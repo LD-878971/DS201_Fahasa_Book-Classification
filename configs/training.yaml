@@ -1,10 +1,11 @@
-run_name: grouped
+run_name: grouped_crop
 seed: 42
 text_column: text_t2     # text_t1 | text_t2
 image_model: swin_base_patch4_window7_224
 text_model: VietAI/vit5-base
 max_length: 128
 image_size: 224
+crop_borders: true       # cut the white margins off (needs the crop stage)
 min_alnum_has_text: 3
 hidden: 512
 dropout: 0.2

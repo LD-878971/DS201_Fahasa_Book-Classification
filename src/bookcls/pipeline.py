@@ -38,6 +38,7 @@ STAGES = [
           ("fahasa_matched_ddc.csv",)),
     Stage("build_manifest", "preprocessing", "preprocessing.manifest:run", "preprocessing.manifest",
           ("manifest.csv", "fahasa_sample.csv")),
+    Stage("crop", "preprocessing", "preprocessing.crop:run", "preprocessing.crop", ("image_boxes.csv",)),
     Stage("ocr", "preprocessing", "preprocessing.ocr:run", "preprocessing.ocr",
           ("ocr_shard{shard_id}.csv", "ocr_shard{shard_id}_boxes.csv"), True),
     Stage("normalize", "preprocessing", "preprocessing.normalize:run", "preprocessing.normalize",
