@@ -5,18 +5,20 @@ from sklearn.model_selection import train_test_split
 from .grouping import assign_split, cover_hashes, group_books
 
 
-def label_from_ddc(ddc, taxonomy):
-    entry = taxonomy["classes"].get(str(ddc).strip()[:1])
+def label_from_code(code, taxonomy):
+    """Label code of final_labeled.csv ("1".."10") -> class id of the taxonomy."""
+    code = str(code).strip()
+    entry = taxonomy["classes"].get(code[:-2] if code.endswith(".0") else code)
     return None if entry is None else entry["id"]
 
 
 def clean_books(df, taxonomy):
-    """Rows with a usable, unique SKU and a DDC class."""
+    """Rows with a usable, unique SKU and a known label code."""
     df = df.copy()
     df["sku"] = df["sku"].fillna("").astype(str).str.strip()
     df = df[~df["sku"].str.lower().isin(["", "nan"])]
     df = df.drop_duplicates("sku")
-    df["label"] = df["ddc"].map(lambda d: label_from_ddc(d, taxonomy))
+    df["label"] = df["label"].map(lambda c: label_from_code(c, taxonomy))
     df = df.dropna(subset=["label"])
     df["label"] = df["label"].astype(int)
     return df.sort_values("sku").reset_index(drop=True)
@@ -56,13 +58,8 @@ def make_manifest(df, cfg, hashes=None, previous=None):
 
 def run(ctx):
     cfg = ctx.config["preprocessing"]["manifest"]
-    existing = ctx.artifact("sample", required=False)
-    source = existing or ctx.artifact("matched_ddc")
+    source = ctx.artifact("labeled")      # every labelled book; no sampling
     df = clean_books(pd.read_csv(source, dtype=str, encoding="utf-8-sig"), ctx.taxonomy)
-    if not existing and cfg["sample_size"] < len(df):
-        df, _ = train_test_split(df, train_size=cfg["sample_size"], stratify=df["label"],
-                                 random_state=cfg["seed"])
-        df = df.sort_values("sku")
     pinned = None if ctx.force else ctx.artifact("manifest", required=False)
     if pinned:      # never replace an existing split; only derive the matching sample file
         manifest = pd.read_csv(pinned, dtype={"sku": str})

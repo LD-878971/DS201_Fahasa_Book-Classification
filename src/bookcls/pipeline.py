@@ -1,4 +1,4 @@
-"""Stage registry and runner: skip finished stages, resume unfinished ones."""
+﻿"""Stage registry and runner: skip finished stages, resume unfinished ones."""
 import hashlib
 import importlib
 import json
@@ -33,9 +33,9 @@ STAGES = [
     Stage("download_images", "collection", "collection.images:run", "collection.images",
           ("images_shard{shard_id}.zip",), True),
     Stage("match_ddc", "preprocessing", "preprocessing.ddc_lookup:run", "preprocessing.ddc",
-          ("ddc_shard{shard_id}.csv",), True, ("matched_ddc", "sample")),
+          ("ddc_shard{shard_id}.csv",), True, ("matched_ddc", "sample", "labeled")),
     Stage("merge_ddc", "preprocessing", "preprocessing.ddc_lookup:merge", "preprocessing.ddc",
-          ("fahasa_matched_ddc.csv",)),
+          ("fahasa_matched_ddc.csv",), unless=("labeled",)),
     Stage("build_manifest", "preprocessing", "preprocessing.manifest:run", "preprocessing.manifest",
           ("manifest.csv", "fahasa_sample.csv")),
     Stage("crop", "preprocessing", "preprocessing.crop:run", "preprocessing.crop", ("image_boxes.csv",)),

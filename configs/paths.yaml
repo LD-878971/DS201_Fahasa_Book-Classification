@@ -1,4 +1,4 @@
-# The ONLY place that knows environment-specific locations.
+﻿# The ONLY place that knows environment-specific locations.
 # work_dir   : where this run writes artifacts
 # input_roots: read-only places searched for artifacts made by earlier runs
 environments:
@@ -19,6 +19,7 @@ artifacts:
   full_data: [fahasa_full_data.csv]
   matched_ddc: [fahasa_matched_ddc.csv]
   sample: [fahasa_sample.csv, fahasa_sample_25k.csv]
+  labeled: [final_labeled.csv]      # relabel_pipeline/out/final_labeled.csv: sku, title, author, publisher, label (1..10)
   manifest: [manifest.csv, "manifest (1).csv"]
   image_boxes: [image_boxes.csv]
   text_norm: [ocr_text_norm.csv]

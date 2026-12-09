@@ -1,0 +1,15 @@
+# Key = label code written by relabel_pipeline/02_assign_labels.py (column `label` of final_labeled.csv:
+# first DDC digit, class 0 merged into 3 and 6, 10 = children's books).
+# id = contiguous class index used by the model (0..9).
+version: books_v2
+classes:
+  "1": {id: 0, name: triet_hoc_tam_ly}
+  "2": {id: 1, name: ton_giao}
+  "3": {id: 2, name: khoa_hoc_xa_hoi}
+  "4": {id: 3, name: ngon_ngu}
+  "5": {id: 4, name: khoa_hoc_tu_nhien}
+  "6": {id: 5, name: cong_nghe}
+  "7": {id: 6, name: nghe_thuat_giai_tri}
+  "8": {id: 7, name: van_hoc}
+  "9": {id: 8, name: lich_su_dia_ly}
+  "10": {id: 9, name: thieu_nhi}

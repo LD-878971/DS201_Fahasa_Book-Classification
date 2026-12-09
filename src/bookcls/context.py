@@ -36,7 +36,7 @@ class Context:
         self.artifacts = paths["artifacts"]
         self.config = {n: _read(REPO / "configs" / f"{n}.yaml")
                        for n in ("collection", "preprocessing", "training")}
-        self.taxonomy = _read(REPO / "taxonomy" / "ddc_v1.yaml")
+        self.taxonomy = _read(REPO / "taxonomy" / "books_v2.yaml")
         for item in overrides:
             self._override(item)
         self.work_dir.mkdir(parents=True, exist_ok=True)

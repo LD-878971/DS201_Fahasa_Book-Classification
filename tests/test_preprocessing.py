@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 from PIL import Image
 
 from bookcls import pipeline
@@ -30,12 +30,12 @@ def test_ddc_match_requires_author_when_known():
 def test_manifest_is_deterministic_and_unique(tmp_path):
     ctx = Context("local", work_dir=tmp_path, input_roots=[tmp_path], splits_dir=None)
     raw = pd.DataFrame({"sku": [str(i) for i in range(200)] + ["1", None],
-                        "ddc": ["895.6", "617"] * 101})
+                        "label": ["8", "6"] * 101})
     books = mf.clean_books(raw, ctx.taxonomy)
     cfg = dict(ctx.config["preprocessing"]["manifest"], split_strategy="random")
     a, b = mf.make_manifest(books, cfg), mf.make_manifest(books, cfg)
     assert a.equals(b) and a.sku.is_unique and len(a) == 200
-    assert set(a.label) == {6, 8}
+    assert set(a.label) == {5, 7}      # codes 6, 8 -> ids 5, 7
 
 
 def test_related_books_share_a_group():

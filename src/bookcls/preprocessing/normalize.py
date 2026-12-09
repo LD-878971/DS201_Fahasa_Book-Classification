@@ -30,7 +30,7 @@ def run(ctx):
     man["text_t1"] = man["key"].map(grouped.map(tc.build_text)).fillna("")
 
     # tier 2 dictionary is built from the TRAIN split only
-    meta = pd.read_csv(ctx.artifact("sample"), encoding="utf-8-sig", dtype=str, keep_default_na=False)
+    meta = pd.read_csv(ctx.artifact("labeled"), encoding="utf-8-sig", dtype=str, keep_default_na=False)
     meta["key"] = meta["sku"].str.strip().str.upper()
     train = meta[meta["key"].isin(set(man.loc[man["split"] == "train", "key"]))]
     reference = (train["title"] + " " + train["author"] + " " + train["publisher"]).tolist()

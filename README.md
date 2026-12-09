@@ -1,13 +1,13 @@
-# fahasa-cover-cls
+﻿# fahasa-cover-cls
 
-Classify Vietnamese books into the 10 DDC main classes from their cover (image + OCR text).
+Classify Vietnamese books into 10 classes (DDC main classes, class 0 merged into 3 and 6, plus children's books) from their cover (image + OCR text).
 Code lives on GitHub; Kaggle (or Colab, or a local machine) only runs it.
 
 ## Layout
 
 ```
 configs/        all parameters; paths.yaml is the only environment-specific file
-taxonomy/       DDC digit -> label id (versioned)
+taxonomy/       label code -> class id (books_v2.yaml; ddc_v1.yaml is the old DDC-only version)
 splits/         train/val/test split and OCR shards (versioned)
 src/bookcls/
   collection/      stage 1: listing, details, images
@@ -30,7 +30,7 @@ tests/
 | collection | download_images | fahasa_full_data.csv | images_shard{i}.zip |
 | preprocessing | match_ddc | fahasa_full_data.csv | ddc_shard{i}.csv |
 | preprocessing | merge_ddc | all DDC shards | fahasa_matched_ddc.csv |
-| preprocessing | build_manifest | sample or matched_ddc | manifest.csv, fahasa_sample.csv |
+| preprocessing | build_manifest | final_labeled.csv (relabel_pipeline) | manifest.csv, fahasa_sample.csv |
 | preprocessing | crop | manifest, images | image_boxes.csv |
 | preprocessing | ocr | manifest, images | ocr_shard{i}.csv, ocr_shard{i}_boxes.csv |
 | preprocessing | normalize | manifest, sample, all OCR shards | ocr_text_norm.csv |
@@ -107,10 +107,8 @@ python run_pipeline.py build_manifest crop normalize # data/ is searched, output
 
 ## Reusing results from the old notebooks
 
-- `splits/manifest.csv` covers the same 24,768 books, labels and OCR shards as the original manifest;
-  only the train/val/test assignment differs.
-- `fahasa_sample_25k.csv` is accepted as it is.
-- Old `ocr_shard*.csv` files are picked up by `normalize` directly.
+- `splits/manifest.csv` is the books_v2 split (33,625 labelled books, 3 OCR shards, nothing reused). The old DDC-only split is `splits/manifest_v1_ddc.csv`; `relabel_pipeline/02_assign_labels.py` reads it for the old labels.
+- Old OCR files and `fahasa_sample_25k.csv` belong to the old split/shards: do not attach them.
 - Training checkpoints are resumed only if they were made on the current split.
 
 ## Reproducibility checklist
@@ -128,3 +126,14 @@ python run_pipeline.py build_manifest crop normalize # data/ is searched, output
 - Exploratory cells (detection-count comparison, tokenizer diagnostics, sample printing) are not ported.
 - DDC lookup now writes `sku`/`product_id` with each result, so no separate join is needed.
 - Code that creates the manifest is new (grouped, stratified 80/10/10, 2 OCR shards).
+
+## Rebuilding the labelled dataset (books_v2)
+
+```bash
+python relabel_pipeline/01_clean_noise.py                  # drop noise  -> out/clean_kept.csv
+python relabel_pipeline/02_assign_labels.py --copy-images  # labels      -> out/final_labeled.csv, image_final/
+python run_pipeline.py build_manifest --force --input-root relabel_pipeline/out --input-root relabel_pipeline/image_final
+```
+
+Copy the resulting `manifest.csv` to `splits/manifest.csv`. Upload `final_labeled.csv` and `image_final/`
+as Kaggle datasets, then run crop, OCR (shards 0..2), normalize, train, evaluate, gate.

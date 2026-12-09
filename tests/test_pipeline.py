@@ -1,4 +1,4 @@
-import pandas as pd
+﻿import pandas as pd
 import pytest
 
 from bookcls import pipeline
@@ -10,9 +10,9 @@ RANDOM = "preprocessing.manifest.split_strategy=random"   # the tiny fixtures ha
 def make_inputs(root):
     root.mkdir()
     n = 80
-    pd.DataFrame({"sku": [f"S{i}" for i in range(n)], "ddc": ["895", "617"] * (n // 2),
+    pd.DataFrame({"sku": [f"S{i}" for i in range(n)], "label": ["8", "6"] * (n // 2),
                   "title": "Nha gia kim", "author": "A", "publisher": "B"}
-                 ).to_csv(root / "fahasa_sample_25k.csv", index=False)
+                 ).to_csv(root / "final_labeled.csv", index=False)
 
 
 def make_ocr(ctx, shards):
@@ -31,8 +31,8 @@ def test_outputs_flow_between_sessions(tmp_path):
     make_ocr(first, [0])
     # next session: the previous work dir is just another input
     second = Context("local", [RANDOM], work_dir=tmp_path / "s2", input_roots=[tmp_path / "in", tmp_path / "s1"], splits_dir=None)
-    assert not pipeline.run(second, ["build_manifest", "normalize"])   # shard 1 missing
-    make_ocr(second, [1])
+    assert not pipeline.run(second, ["build_manifest", "normalize"])   # shards 1, 2 missing
+    make_ocr(second, [1, 2])
     assert pipeline.run(second, ["build_manifest", "normalize"])
     assert not (tmp_path / "s2" / "manifest.csv").exists()             # reused, not rebuilt
     assert len(pd.read_csv(tmp_path / "s2" / "ocr_text_norm.csv")) == 80
@@ -60,7 +60,7 @@ def test_results_from_another_split_are_not_reused(tmp_path):
     kw = dict(work_dir=tmp_path / "w", input_roots=[tmp_path / "in"], splits_dir=None)
     ctx = Context("local", [RANDOM], **kw)
     assert pipeline.run(ctx, ["build_manifest"])
-    make_ocr(ctx, [0, 1])
+    make_ocr(ctx, [0, 1, 2])
     assert pipeline.run(ctx, ["normalize"])
     man = pd.read_csv(tmp_path / "w" / "manifest.csv", dtype={"sku": str})
     man["split"] = man["split"].sample(frac=1, random_state=1).to_numpy()
